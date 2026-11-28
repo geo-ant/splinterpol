@@ -1,4 +1,54 @@
 #![doc=include_str!("../README.md")]
+//! ## Goals and Non-Goals
+//!
+//! ### Goals
+//!
+//! Open goals are ordered very roughly in the order that I want to finish them.
+//!
+//! * [x] Fast
+//! * [x] Friendly user interface
+//! * [x] Accurate results
+//! * [x] No-std and no-alloc
+//! * [x] Safe by default
+//! * [ ] Calculate derivatives
+//! * [ ] Fast special-purpose interpolation interface (e.g. upscaling, rigid body transformation)
+//! * [ ] Parallel calculations
+//! * [ ] Out-of-place calculations
+//! * [ ] GPU acceleration
+//!
+//! ### Non-Goals
+//!
+//! * Other basis functions than splines
+//! * N-dimensional interpolation
+//!
+//! ## LLM Usage
+//!
+//! This project is my brainchild and I care about it because I've spent
+//! countless hours of my actual human brain making this into the state that it
+//! is today. I'm not finished with it by a long shot, but I'm
+//! already damn proud of it and I wouldn't care about this project if
+//! I'd just prompted an LLM to write it for me.
+//!
+//! Having said this, I've got net positive use out of LLMs for this project.
+//! I've used them for:
+//!
+//! * Explaining and rephrasing parts of the Briand and Monasse paper, when
+//!   I running into a section I found hard to understand.
+//! * Write Python code for pretty printing and rewriting the spline evalulation
+//!   function and doing the tedious work of writing the horner chains in Rust
+//!   with `fma` instructions.
+//! * Reading through my docs and fixing spelling errors, grammatical goofs,
+//!   broken links. But not writing my documentation. I'd like _you_ to read the
+//!   docs, and I that's why I owe it to you to write them _myself_.
+//!
+//! ## Acknowledgements / References
+//!
+//! * **The B&M paper**: T. Briand & P. Monasse "Theory and Practice of Image
+//!   B-Spline Interpolation", [IPOL 2018](https://www.ipol.im/pub/art/2018/221/).
+//!   Absolute masterclass on just what it says in the title. Must read.
+//! * **interpn**: A brilliant [crate](https://docs.rs/interpn/latest/interpn/)
+//!   that inspired much of this interface, as well as the allocation-free
+//!   and no-std design. Check out the illuminating [writeup](https://jlogan.dev/blog/#2025-11-10-interpn-fast-interpolation).
 #![warn(missing_docs)]
 // lesson learned from interpn: needless range loops can sometimes be pretty
 // neat for performance
