@@ -14,11 +14,9 @@ struct ItkImage1d {
   void* handle;
 };
 
-struct ItkSplineInterpolator_f64{
+struct ItkSplineInterpolator2D_f64{
   // internal handle
   void * handle;
-  // just to make sure that this was generated with the correct dims
-  uint8_t dims;
 };
 
 
