@@ -125,7 +125,8 @@ def compute_piecewise_betan(n: int) -> list[PolyPiece]:
 # each eval(t-m) and then generate a function that returns the array of weights
 # directly PROVIDED THAT IT WAS INDEED CALLED WITH the correct t argument.
 #
-# This function takes the piecewise beta(n) and re
+# This function takes the piecewise beta(n) and polynomial degree and spits
+# out the expressions to evaluate the weight array.
 def compute_weight_array(betan: list[PolyPiece], n: int) -> list[sp.Expr]:
     """Return expressions for [eval(t), eval(t-1), ..., eval(t-n)]."""
     if n < 1 or len(betan) != n // 2 + 1:

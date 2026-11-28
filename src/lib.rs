@@ -11,7 +11,11 @@
 //! * [x] No-std and no-alloc
 //! * [x] Safe by default
 //! * [ ] Calculate derivatives
-//! * [ ] Fast special-purpose interpolation interface (e.g. upscaling, rigid body transformation)
+//! * [ ] Faster special-purpose interpolation
+//!   * [ ] Upscale
+//!   * [ ] Shift
+//!   * [ ] others ?
+//! * [ ] Python release
 //! * [ ] Parallel calculations
 //! * [ ] Out-of-place calculations
 //! * [ ] GPU acceleration
@@ -24,22 +28,25 @@
 //! ## LLM Usage
 //!
 //! This project is my brainchild and I care about it because I've spent
-//! countless hours of my actual human brain making this into the state that it
+//! countless hours of _my actual human brain_ making this into the state that it
 //! is today. I'm not finished with it by a long shot, but I'm
 //! already damn proud of it and I wouldn't care about this project if
 //! I'd just prompted an LLM to write it for me.
 //!
-//! Having said this, I've got net positive use out of LLMs for this project.
+//! Having said that, I've got net positive use out of LLMs for this project.
 //! I've used them for:
 //!
 //! * Explaining and rephrasing parts of the Briand and Monasse paper, when
 //!   I running into a section I found hard to understand.
 //! * Write Python code for pretty printing and rewriting the spline evalulation
 //!   function and doing the tedious work of writing the horner chains in Rust
-//!   with `fma` instructions.
+//!   with `fma` instructions. But I've written the actual logic myself using
+//!   my own crappy python skills.
 //! * Reading through my docs and fixing spelling errors, grammatical goofs,
 //!   broken links. But not writing my documentation. I'd like _you_ to read the
 //!   docs, and I that's why I owe it to you to write them _myself_.
+//! * Writing the build infrastructure for my ITK comparison (`CMakeLists.txt`,
+//!   `build.rs`), but not the interpolation code itself.
 //!
 //! ## Acknowledgements / References
 //!
