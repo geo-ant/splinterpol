@@ -24,6 +24,7 @@ no_std = ["num-traits/libm"]
 __bench_internal = []
 # another internal feature to activate benchmarking against mkl
 __compare_mkl = ["mkl-spline/mkl"]
+__compare_itk = ["itk-spline/itk"]
 default = ["no_std"]
 
 [dependencies]
@@ -43,6 +44,8 @@ interpn = {version = "0.11",  features = ["std", "fma", "deep-unroll"]}
 # this crate is empty and doesn't even link mkl without the `__compare_mkl` feature.
 # The reason for this weird design is that I can't make a dev-dependency optional.
 mkl-spline = {path = "./bench-support/mkl-spline"}
+# and another one for benchmarking against ITK
+itk-spline = {path = "./bench-support/itk-spline"}
 
 [[bench]]
 harness = false
