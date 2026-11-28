@@ -5,6 +5,15 @@
 #endif
 
 #include <cstdint>
+
+struct ItkImage2d {
+  void* handle;
+};
+
+struct ItkImage1d {
+  void* handle;
+};
+
 struct ItkSplineInterpolator_f64{
   // internal handle
   void * handle;
