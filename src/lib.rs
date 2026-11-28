@@ -22,8 +22,8 @@
 //!
 //! ### Non-Goals
 //!
-//! * Other basis functions than splines
 //! * N-dimensional interpolation
+//! * Basis functions other than splines
 //!
 //! ## LLM Usage
 //!
@@ -48,7 +48,7 @@
 //! * Writing the build infrastructure for my ITK comparison (`CMakeLists.txt`,
 //!   `build.rs`), but not the interpolation code itself.
 //!
-//! ## Acknowledgements / References
+//! ## Acknowledgements and References
 //!
 //! * **The B&M paper**: T. Briand & P. Monasse "Theory and Practice of Image
 //!   B-Spline Interpolation", [IPOL 2018](https://www.ipol.im/pub/art/2018/221/).
