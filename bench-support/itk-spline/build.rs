@@ -7,6 +7,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/CompilerOptions.cmake");
     println!("cargo:rerun-if-changed=cpp/Superbuild.cmake");
     println!("cargo:rerun-if-changed=cpp/spline.cpp");
+    println!("cargo:rerun-if-changed=cpp/spline.h");
     for variable in [
         "ITK_DIR",
         "CMAKE_PREFIX_PATH",
@@ -16,6 +17,20 @@ fn main() {
     ] {
         println!("cargo:rerun-if-env-changed={variable}");
     }
+
+    bindgen::Builder::default()
+        .header("cpp/spline.h")
+        .allowlist_type("ItkImage[12]d_f64")
+        .allowlist_type("ItkSplineInterpolator2d_f64")
+        .allowlist_function("ItkImage[12]d_.*")
+        .allowlist_function("ItkSplineInterpolator2d_f64_.*")
+        .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
+        .generate()
+        .expect("failed to generate ITK spline bindings")
+        .write_to_file(
+            std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("bindings.rs"),
+        )
+        .expect("failed to write ITK spline bindings");
 
     let mut config = cmake::Config::new("cpp");
     if let Some(directory) = std::env::var_os("ITK_DIR") {
