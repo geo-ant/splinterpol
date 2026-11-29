@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <itkBSplineDecompositionImageFilter.h>
+#include <itkBSplineResampleImageFunction.h>
 #include <itkImage.h>
 #include <itkImageBufferRange.h>
 #include <itkSize.h>
@@ -140,6 +141,14 @@ EXTERNC void ItkImage1d_destroy(struct ItkImage1d_f64 *img) {
   }
 }
 
+template <typename T, size_t N>
+using Interpolator = itk::BSplineResampleImageFunction<itk::Image<T, N>, T>;
+
+template <typename T, size_t N> struct InterpolatorState {
+  typename Decomposition<T, N>::Pointer decomp;
+  typename Interpolator<T, N>::Pointer interpolator;
+};
+
 EXTERNC bool
 ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,
                                    // 1-5 allowed
@@ -147,7 +156,7 @@ ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,
                                    struct ItkImage2d_f64 image) {
 
   // interp must not be null, but its handle must be
-  if (!interp || interp->handle || !image.handle) {
+  if (!interp || interp->state || !image.handle) {
     return false;
   }
 
@@ -167,8 +176,18 @@ ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,
       return false;
     }
 
-    interp->handle =
-        new typename Decomposition<double, 2>::Pointer(std::move(decomp));
+    auto interpolator = Interpolator<double, 2>::New();
+    interpolator->SetSplineOrder(decomp->GetSplineOrder());
+    // this is good only for single threaded processing
+    interpolator->SetNumberOfWorkUnits(1);
+    // NOTE I'm not sure this is 100% correct, but it should be the fastest,
+    // which is to put the output image into the interpolator here rather than
+    // only after the update, even though the coefficients aren't yet calculated.
+    // Hopefully the interpolator reads the current image at the time
+    // when performing the interpolation
+    interpolator->SetInputImage(decomp->GetOutput());
+
+    interp->state = new InterpolatorState<double, 2>{decomp, interpolator};
 
     return true;
   } catch (...) {
@@ -176,17 +195,18 @@ ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,
   }
 }
 
-EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(struct ItkSplineInterpolator2d_f64 interp) {
-  if (!interp.handle) {
+EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(
+    struct ItkSplineInterpolator2d_f64 interp) {
+  if (!interp.state) {
     return false;
   }
 
-  auto ptr = static_cast<Decomposition<double,2>::Pointer*>(interp.handle);
+  auto pstate = static_cast<InterpolatorState<double, 2> *>(interp.state);
   // calling modified to make sure that the calculation is indeed redone
   try {
-  (*ptr)->Modified();
-  (*ptr)->Update();
-  } catch(...) {
+    pstate->decomp->Modified();
+    pstate->decomp->Update();
+  } catch (...) {
     return false;
   }
 
@@ -195,8 +215,8 @@ EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(struct ItkSplineIn
 
 EXTERNC void ItkSplineInterpolator2d_f64_destroy(
     struct ItkSplineInterpolator2d_f64 *interp) {
-  if (interp && interp->handle) {
-    delete static_cast<Decomposition<double, 2>::Pointer *>(interp->handle);
-    interp->handle = nullptr;
+  if (interp && interp->state) {
+    delete static_cast<InterpolatorState<double, 2>*>(interp->state);
+    interp->state = nullptr;
   }
 }

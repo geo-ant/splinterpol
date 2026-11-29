@@ -18,7 +18,7 @@ struct ItkImage1d_f64 {
 
 struct ItkSplineInterpolator2d_f64 {
   // internal handle
-  void *handle;
+  void *state;
 };
 
 EXTERNC bool ItkImage2d_create(struct ItkImage2d_f64 *img, double const *data,
