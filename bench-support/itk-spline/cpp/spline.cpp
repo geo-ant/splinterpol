@@ -6,8 +6,8 @@
 #include <itkImageBufferRange.h>
 #include <itkSize.h>
 
-#include <array>
 #include <cstddef>
+#include <utility>
 
 template <typename T> using Image1d = itk::Image<T, 1>;
 template <typename T> using Image2d = itk::Image<T, 2>;
@@ -20,9 +20,13 @@ using Prefilter2d =
     itk::BSplineDecompositionImageFilter<Image2d<T>, Image2d<T>>;
 
 template <typename T, size_t N>
-typename itk::Image<double, N>::Pointer create_image(T const *const data,
-                                                     itk::Size<N> dims) {
+typename itk::Image<T, N>::Pointer create_image(T const *const data,
+                                                itk::Size<N> dims) {
   using Img = itk::Image<T, N>;
+
+  if (!data) {
+    return nullptr;
+  }
 
   try {
     auto ptr = Img::New();
@@ -54,76 +58,117 @@ template <typename T, size_t N>
 typename Decomposition<T, N>::Pointer
 create_decomposition(typename itk::Image<T, N>::Pointer img,
                      uint8_t spline_order) {
-  try {
-    auto decomp = Decomposition<T, N>::New();
-    if (!decomp) {
-      return nullptr;
-    }
-
-    decomp->SetSplineOrder(spline_order);
-    decomp->SetInput(img);
-    // I think that makes it so that the new update doesn't always reallocate
-    decomp->SetReleaseDataBeforeUpdateFlag(false);
-
-    // and I think that helps us to preallocate the output before calling
-    // modified and update
-    auto output = decomp->GetOutput();
-    output->SetRequestedRegionToLargestPossibleRegion();
-    output->SetBufferedRegion(output->GetRequestedRegion());
-    output->Allocate();
-
-    return decomp;
-  } catch (...) {
+  auto decomp = Decomposition<T, N>::New();
+  if (!decomp) {
     return nullptr;
   }
+
+  decomp->SetSplineOrder(spline_order);
+  decomp->SetInput(img);
+  // I think that makes it so that the output isn't deleted before the update
+  // so we can reuse the buffer
+  decomp->SetReleaseDataBeforeUpdateFlag(false);
+
+  // this should allocate the internal buffers, so that the actual
+  // later calls to update don't have to reallocate.
+  decomp->UpdateOutputInformation();
+  auto output = decomp->GetOutput();
+  output->SetRequestedRegionToLargestPossibleRegion();
+  output->SetBufferedRegion(output->GetRequestedRegion());
+  output->Allocate();
+
+  return decomp;
 }
 
-EXTERNC bool ItkImageF64_create(struct ItkImage1d *handle,
-                                double const *const data) {
+// TODO
+// * create image as pointer C api
+// * create interpolator _with_image using this image pointer
+// * this is because the api below is fine for the coeff and interpolation tests
+//   becaues the interpolator is created on the outside which copies the data
+//   into the image. But for the end2end test we want to create the image (which
+//   requires copying
+//                                                         the the data on the
+//                                                         outside)
 
-  return true;
-}
+template <typename T, size_t N>
+bool ItkImage_create_impl(void *&handle, T const *const data,
+                          itk::Size<N> size) {
 
-TODO
-* create image as pointer C api
-* create interpolator _with_image using this image pointer
-* this is because the api below is fine for the coeff and interpolation tests
-  becaues the interpolator is created on the outside which copies the data into
-  the image.
-  But for the end2end test we want to create the image (which requires copying
-                                                        the the data on the outside)
-
-
-EXTERNC bool
-ItkSplineInterpolator2d_f6_create(struct ItkSplineInterpolator2D_f64 *interp,
-                               // 1-5 allowed
-                               uint8_t const spline_order,
-                               // data in row major layout
-                               double const *const data, std::size_t width,
-                               std::size_t height) {
-
-  // interp must not be null, but its handle must be
-  if (!interp || interp->handle) {
+  if (handle) {
     return false;
   }
 
   try {
-    auto image = create_image<double, 2>(data, {width, height});
+    auto image_ptr = create_image<T, N>(data, size);
+    if (!image_ptr) {
+      return false;
+    }
+    handle = new typename itk::Image<T, N>::Pointer(std::move(image_ptr));
+    return true;
+  } catch (...) {
+    return false;
+  }
+}
+
+EXTERNC bool ItkImage2d_create(struct ItkImage2d_f64 *img, double const *data,
+                               size_t width, size_t height) {
+  if (!img) {
+    return false;
+  }
+  return ItkImage_create_impl<double, 2>(img->handle, data, {width, height});
+}
+
+EXTERNC void ItkImage2d_destroy(struct ItkImage2d_f64 *img) {
+  if (img) {
+    delete static_cast<itk::Image<double, 2>::Pointer *>(img->handle);
+    img->handle = nullptr;
+  }
+}
+
+EXTERNC bool ItkImage1d_create(struct ItkImage1d_f64 *img, double const *data,
+                               size_t len) {
+  if (!img) {
+    return false;
+  }
+  return ItkImage_create_impl<double, 1>(img->handle, data, {len});
+}
+
+EXTERNC void ItkImage1d_destroy(struct ItkImage1d_f64 *img) {
+  if (img) {
+    delete static_cast<itk::Image<double, 1>::Pointer *>(img->handle);
+    img->handle = nullptr;
+  }
+}
+
+EXTERNC bool
+ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,
+                                   // 1-5 allowed
+                                   uint8_t const spline_order,
+                                   struct ItkImage2d_f64 image) {
+
+  // interp must not be null, but its handle must be
+  if (!interp || interp->handle || !image.handle) {
+    return false;
+  }
+
+  try {
+    auto image_ptr =
+        *static_cast<itk::Image<double, 2>::Pointer *>(image.handle);
     // NOTE: this is a bit annoying because I'm heap allocating a smart pointer
     //  which is two levels of indirection. I don't know if there's a better
-    //  way to do that. I could maybe try Decomposition::Pointer sized array of bytes (or
-    //  a void* because smart ptr is actually pointer size) as the handle in the
-    //  image data types for the C-interface and check here that
+    //  way to do that. I could maybe try Decomposition::Pointer sized array of
+    //  bytes (or a void* because smart ptr is actually pointer size) as the
+    //  handle in the image data types for the C-interface and check here that
     //  the size and alignment of the types are the same. Not sure if that's a
     //  wise idea...
-    auto decomp_ptr = new typename Decomposition<double, 2>::Pointer(
-        create_decomposition<double, 2>(image, spline_order));
+    auto decomp = create_decomposition<double, 2>(image_ptr, spline_order);
 
-    if (!decomp_ptr) {
+    if (!decomp) {
       return false;
     }
 
-    interp->handle = decomp_ptr;
+    interp->handle =
+        new typename Decomposition<double, 2>::Pointer(std::move(decomp));
 
     return true;
   } catch (...) {
@@ -131,9 +176,27 @@ ItkSplineInterpolator2d_f6_create(struct ItkSplineInterpolator2D_f64 *interp,
   }
 }
 
-EXTERNC void
-ItkSplineInterpolator2d_f64_destroy(struct ItkSplineInterpolator2D_f64 *interp) {
+EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(struct ItkSplineInterpolator2d_f64 interp) {
+  if (!interp.handle) {
+    return false;
+  }
+
+  auto ptr = static_cast<Decomposition<double,2>::Pointer*>(interp.handle);
+  // calling modified to make sure that the calculation is indeed redone
+  try {
+  (*ptr)->Modified();
+  (*ptr)->Update();
+  } catch(...) {
+    return false;
+  }
+
+  return true;
+}
+
+EXTERNC void ItkSplineInterpolator2d_f64_destroy(
+    struct ItkSplineInterpolator2d_f64 *interp) {
   if (interp && interp->handle) {
-    delete reinterpret_cast<Decomposition<double,2>>()
+    delete static_cast<Decomposition<double, 2>::Pointer *>(interp->handle);
+    interp->handle = nullptr;
   }
 }

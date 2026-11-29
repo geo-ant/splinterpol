@@ -1,22 +1,41 @@
+#include <stdbool.h>
+#include <stdint.h>
+
 #ifdef __cplusplus
-  #define EXTERNC extern "C"
+#define EXTERNC extern "C"
 #else
-  #define EXTERNC
+#define EXTERNC
 #endif
 
-#include <cstdint>
-
-struct ItkImage2d {
-  void* handle;
+struct ItkImage2d_f64 {
+  void *handle;
 };
 
-struct ItkImage1d {
-  void* handle;
+struct ItkImage1d_f64 {
+  void *handle;
 };
 
-struct ItkSplineInterpolator2D_f64{
+struct ItkSplineInterpolator2d_f64 {
   // internal handle
-  void * handle;
+  void *handle;
 };
 
+EXTERNC bool ItkImage2d_create(struct ItkImage2d_f64 *img, double const *data,
+                               size_t width, size_t height);
+EXTERNC void ItkImage2d_destroy(struct ItkImage2d_f64 *img);
 
+EXTERNC bool ItkImage1d_create(struct ItkImage1d_f64 *img, double const *data,
+                               size_t len);
+
+EXTERNC void ItkImage1d_destroy(struct ItkImage1d_f64 *img);
+
+EXTERNC bool
+ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,
+                                   uint8_t const spline_order,
+                                   struct ItkImage2d_f64 image);
+
+EXTERNC void
+ItkSplineInterpolator2d_f64_destroy(struct ItkSplineInterpolator2d_f64 *interp);
+
+EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(
+    struct ItkSplineInterpolator2d_f64 interp);

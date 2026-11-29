@@ -40,6 +40,12 @@ target_compile_options(itk_spline_shim PRIVATE
     "$<$<CONFIG:Release>:${itk_spline_native_options}>"
 )
 
+if(MSVC)
+    target_compile_options(itk_spline_shim PRIVATE /WX)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(itk_spline_shim PRIVATE -Werror)
+endif()
+
 install(TARGETS itk_spline_shim
     LIBRARY DESTINATION lib
     ARCHIVE DESTINATION lib
