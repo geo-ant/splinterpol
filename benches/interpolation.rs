@@ -33,7 +33,7 @@ fn bench_interpolation_1d_random_resample(c: &mut Criterion) {
         // a rules-based nontrivial resampling and a rescaling (which is also
         // a rules based resampling but pretty trivial).
         let access_indices = make_random_data(len, 0f64..((len - 1) as f64), Some(1234874623497));
-        let interp1d = SplineInterpolator1d::builder(BSpline3::<f64>::new())
+        let splinterp2d = SplineInterpolator1d::builder(BSpline3::<f64>::new())
             .extension(splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric)
             .row_blocksize::<8>()
             .build(data[0..len].to_vec(), epsilon)
@@ -92,7 +92,7 @@ fn bench_interpolation_1d_random_resample(c: &mut Criterion) {
             &access_indices,
             |b, positions| {
                 b.iter(|| {
-                    interp1d.interp_multi(positions, &mut out).unwrap();
+                    splinterp2d.interp_multi(positions, &mut out).unwrap();
                     std::hint::black_box(out.as_slice());
                 });
             },
@@ -121,7 +121,7 @@ fn bench_interpolation_2d_random_resample(c: &mut Criterion) {
             .map(|(&row, &col)| Coord::row(row).col(col))
             .collect();
 
-        let interp2d = SplineInterpolator2d::builder(BSpline3::<f64>::new())
+        let splinterp2d = SplineInterpolator2d::builder(BSpline3::<f64>::new())
             .extension(splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric)
             .row_blocksize::<8>()
             .col_blocksize::<8>()
@@ -166,7 +166,7 @@ fn bench_interpolation_2d_random_resample(c: &mut Criterion) {
             |b, positions| {
                 b.iter(|| {
                     for (&position, value) in positions.iter().zip(out.iter_mut()) {
-                        *value = interp2d.interp_single(position).unwrap();
+                        *value = splinterp2d.interp_single(position).unwrap();
                     }
                     std::hint::black_box(out.as_slice());
                 });

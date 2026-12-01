@@ -12,3 +12,4 @@ rules.ninja
 .ninja_deps
 .ninja_log
 compile_commands.json
+/.helix/languages.toml

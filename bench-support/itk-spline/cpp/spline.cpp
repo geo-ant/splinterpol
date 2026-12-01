@@ -10,16 +10,6 @@
 #include <cstddef>
 #include <utility>
 
-template <typename T> using Image1d = itk::Image<T, 1>;
-template <typename T> using Image2d = itk::Image<T, 2>;
-
-template <typename T>
-using Prefilter1d =
-    itk::BSplineDecompositionImageFilter<Image1d<T>, Image1d<T>>;
-template <typename T>
-using Prefilter2d =
-    itk::BSplineDecompositionImageFilter<Image2d<T>, Image2d<T>>;
-
 template <typename T, size_t N>
 typename itk::Image<T, N>::Pointer create_image(T const *const data,
                                                 itk::Size<N> dims) {
@@ -142,11 +132,11 @@ EXTERNC void ItkImage1d_destroy(struct ItkImage1d_f64 *img) {
 }
 
 template <typename T, size_t N>
-using Interpolator = itk::BSplineResampleImageFunction<itk::Image<T, N>, T>;
+using Resampler = itk::BSplineResampleImageFunction<itk::Image<T, N>, T>;
 
 template <typename T, size_t N> struct InterpolatorState {
   typename Decomposition<T, N>::Pointer decomp;
-  typename Interpolator<T, N>::Pointer interpolator;
+  typename Resampler<T, N>::Pointer interpolator;
 };
 
 EXTERNC bool
@@ -176,18 +166,18 @@ ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,
       return false;
     }
 
-    auto interpolator = Interpolator<double, 2>::New();
-    interpolator->SetSplineOrder(decomp->GetSplineOrder());
+    auto resampler = Resampler<double, 2>::New();
+    resampler->SetSplineOrder(decomp->GetSplineOrder());
     // this is good only for single threaded processing
-    interpolator->SetNumberOfWorkUnits(1);
+    resampler->SetNumberOfWorkUnits(1);
     // NOTE I'm not sure this is 100% correct, but it should be the fastest,
     // which is to put the output image into the interpolator here rather than
     // only after the update, even though the coefficients aren't yet calculated.
     // Hopefully the interpolator reads the current image at the time
     // when performing the interpolation
-    interpolator->SetInputImage(decomp->GetOutput());
+    resampler->SetInputImage(decomp->GetOutput());
 
-    interp->state = new InterpolatorState<double, 2>{decomp, interpolator};
+    interp->state = new InterpolatorState<double, 2>{decomp, resampler};
 
     return true;
   } catch (...) {
@@ -202,7 +192,8 @@ EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(
   }
 
   auto pstate = static_cast<InterpolatorState<double, 2> *>(interp.state);
-  // calling modified to make sure that the calculation is indeed redone
+  // calling modified to make sure that the calculation is redone, because
+  // otherwise cached calculations might be used.
   try {
     pstate->decomp->Modified();
     pstate->decomp->Update();
