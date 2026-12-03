@@ -5,6 +5,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ITK_SPLINE_BUILD_ITK "Download and build ITK when ITK_DIR is not set" ON)
 option(ITK_SPLINE_NATIVE "Compile Release builds of ITK and the bridge for the build machine" ON)
+option(ITK_SPLINE_REASSOCIATE "Allow floating-point reassociation in GCC/Clang Release builds" ON)
 option(ITK_SPLINE_FAST_MATH "Allow fast floating-point optimizations" OFF)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -37,13 +38,19 @@ set_target_properties(itk_spline_shim PROPERTIES
 
 target_compile_options(itk_spline_shim PRIVATE
     ${itk_spline_compile_options}
-    "$<$<CONFIG:Release>:${itk_spline_native_options}>"
+    "$<$<CONFIG:Release>:${itk_spline_release_options}>"
 )
 
 if(MSVC)
     target_compile_options(itk_spline_shim PRIVATE /WX)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(itk_spline_shim PRIVATE -Werror)
+endif()
+
+# LLD can abort intermittently while linking on Android hosts.
+# https://github.com/llvm/llvm-project/issues/62165
+if(ANDROID AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Android" AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    target_link_options(itk_spline_shim PRIVATE "LINKER:--threads=1")
 endif()
 
 install(TARGETS itk_spline_shim

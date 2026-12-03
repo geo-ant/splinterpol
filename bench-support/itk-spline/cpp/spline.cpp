@@ -8,6 +8,7 @@
 #include <itkSize.h>
 
 #include <cstddef>
+#include <limits>
 #include <utility>
 
 template <typename T, size_t N>
@@ -19,6 +20,20 @@ typename itk::Image<T, N>::Pointer create_image(T const *const data,
     return nullptr;
   }
 
+  // just some paranoid extra safety
+  const auto max_pixels = std::min<std::uintmax_t>(
+      std::numeric_limits<typename Img::OffsetValueType>::max(),
+      std::numeric_limits<std::size_t>::max() / sizeof(T));
+
+  std::size_t count = 1;
+  for (std::size_t i = 0; i < N; ++i) {
+    const auto dim = dims[i];
+    if (dim == 0 || dim > max_pixels / count) {
+      return nullptr;
+    }
+    count *= dim;
+  }
+
   try {
     auto ptr = Img::New();
     if (!ptr) {
@@ -28,11 +43,6 @@ typename itk::Image<T, N>::Pointer create_image(T const *const data,
     ptr->Allocate();
 
     itk::ImageBufferRange<Img> pixels(*ptr);
-    std::size_t count = 1;
-    for (size_t idx = 0; idx < N; ++idx) {
-      count *= dims[idx];
-    }
-
     std::copy_n(data, count, pixels.begin());
 
     return ptr;
@@ -101,7 +111,7 @@ bool ItkImage_create_impl(void *&handle, T const *const data,
   }
 }
 
-EXTERNC bool ItkImage2d_create(struct ItkImage2d_f64 *img, double const *data,
+EXTERNC bool ItkImage2d_f64_create(struct ItkImage2d_f64 *img, double const *data,
                                size_t width, size_t height) {
   if (!img) {
     return false;
@@ -109,14 +119,14 @@ EXTERNC bool ItkImage2d_create(struct ItkImage2d_f64 *img, double const *data,
   return ItkImage_create_impl<double, 2>(img->handle, data, {width, height});
 }
 
-EXTERNC void ItkImage2d_destroy(struct ItkImage2d_f64 *img) {
+EXTERNC void ItkImage2d_f64_destroy(struct ItkImage2d_f64 *img) {
   if (img) {
     delete static_cast<itk::Image<double, 2>::Pointer *>(img->handle);
     img->handle = nullptr;
   }
 }
 
-EXTERNC bool ItkImage1d_create(struct ItkImage1d_f64 *img, double const *data,
+EXTERNC bool ItkImage1d_f64_create(struct ItkImage1d_f64 *img, double const *data,
                                size_t len) {
   if (!img) {
     return false;
@@ -124,7 +134,7 @@ EXTERNC bool ItkImage1d_create(struct ItkImage1d_f64 *img, double const *data,
   return ItkImage_create_impl<double, 1>(img->handle, data, {len});
 }
 
-EXTERNC void ItkImage1d_destroy(struct ItkImage1d_f64 *img) {
+EXTERNC void ItkImage1d_f64_destroy(struct ItkImage1d_f64 *img) {
   if (img) {
     delete static_cast<itk::Image<double, 1>::Pointer *>(img->handle);
     img->handle = nullptr;

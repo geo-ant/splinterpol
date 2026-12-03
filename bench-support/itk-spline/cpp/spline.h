@@ -21,14 +21,14 @@ struct ItkSplineInterpolator2d_f64 {
   void *state;
 };
 
-EXTERNC bool ItkImage2d_create(struct ItkImage2d_f64 *img, double const *data,
+EXTERNC bool ItkImage2d_f64_create(struct ItkImage2d_f64 *img, double const *data,
                                size_t width, size_t height);
-EXTERNC void ItkImage2d_destroy(struct ItkImage2d_f64 *img);
+EXTERNC void ItkImage2d_f64_destroy(struct ItkImage2d_f64 *img);
 
-EXTERNC bool ItkImage1d_create(struct ItkImage1d_f64 *img, double const *data,
+EXTERNC bool ItkImage1d_f64_create(struct ItkImage1d_f64 *img, double const *data,
                                size_t len);
 
-EXTERNC void ItkImage1d_destroy(struct ItkImage1d_f64 *img);
+EXTERNC void ItkImage1d_f64_destroy(struct ItkImage1d_f64 *img);
 
 EXTERNC bool
 ItkSplineInterpolator2d_f64_create(struct ItkSplineInterpolator2d_f64 *interp,

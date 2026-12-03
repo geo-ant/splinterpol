@@ -13,6 +13,7 @@ fn main() {
         "CMAKE_PREFIX_PATH",
         "ITK_SPLINE_BUILD_ITK",
         "ITK_SPLINE_NATIVE",
+        "ITK_SPLINE_REASSOCIATE",
         "ITK_SPLINE_FAST_MATH",
     ] {
         println!("cargo:rerun-if-env-changed={variable}");
@@ -39,6 +40,7 @@ fn main() {
     for option in [
         "ITK_SPLINE_BUILD_ITK",
         "ITK_SPLINE_NATIVE",
+        "ITK_SPLINE_REASSOCIATE",
         "ITK_SPLINE_FAST_MATH",
     ] {
         if let Some(value) = std::env::var_os(option) {

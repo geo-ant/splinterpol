@@ -40,6 +40,10 @@ the bridge in release mode. `ITK_SPLINE_NATIVE` defaults to `ON` and enables
 `-march=native` with GCC/Clang, or `/arch:AVX2` with MSVC on x86, only for the
 `Release` configuration. Debug builds don't get these native flags.
 FMA contraction is enabled with GCC/Clang and MSVC 2022 or newer.
+`ITK_SPLINE_REASSOCIATE` defaults to `ON` and permits reassociation in
+GCC/Clang `Release` builds. Set `ITK_SPLINE_REASSOCIATE=OFF` in the Cargo
+environment or pass `-DITK_SPLINE_REASSOCIATE=OFF` to CMake for the baseline
+with FMA contraction alone.
 `ITK_SPLINE_FAST_MATH=ON` additionally enables
 `-ffast-math` or `/fp:fast`. For a downloaded ITK build, these options apply to ITK
 as well as the bridge. They don't change an existing installation supplied via
