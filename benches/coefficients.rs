@@ -115,44 +115,64 @@ fn bench_coefficients_2d(c: &mut Criterion) {
     for len in SIZES {
         group.throughput(Throughput::Elements(len as u64 * len as u64));
 
+        // #intepn
+        //
         // interpn get's to reuse the cache and scratch in the hope that this
         // will produce a benchmark that is most favorable to interpn, since
         // it's not my crate and I don't want to be biased.
-        let dims = [len, len];
-        let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 2>::coeff_storage_len(dims)];
-        let mut scratch = vec![0.0; MultiBsplineRegular::<f64, 2>::construction_scratch_len(dims)];
-        group.bench_with_input(
-            BenchmarkId::new("interpn/regular", format!("{len}x{len}")),
-            &image[..(len * len)],
-            |b, samples| {
-                b.iter(|| {
-                    coefficients(dims, samples, &mut coeffs, &mut scratch).unwrap();
-                    std::hint::black_box(coeffs.as_slice());
-                });
-            },
-        );
+        {
+            let dims = [len, len];
+            let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 2>::coeff_storage_len(dims)];
+            let mut scratch =
+                vec![0.0; MultiBsplineRegular::<f64, 2>::construction_scratch_len(dims)];
+            group.bench_with_input(
+                BenchmarkId::new("interpn/regular", format!("{len}x{len}")),
+                &image[..(len * len)],
+                |b, samples| {
+                    b.iter(|| {
+                        coefficients(dims, samples, &mut coeffs, &mut scratch).unwrap();
+                        std::hint::black_box(coeffs.as_slice());
+                    });
+                },
+            );
 
-        let mut parallel_scratch = vec![
+            let mut parallel_scratch = vec![
             0.0;
             MultiBsplineRegular::<f64, 2>::parallel_construction_scratch_len(dims, max_threads)
         ];
-        group.bench_with_input(
-            BenchmarkId::new("interpn/parallel", format!("{len}x{len}")),
-            &image[..(len * len)],
-            |b, samples| {
-                b.iter(|| {
-                    coefficients_par(
-                        dims,
-                        samples,
-                        &mut coeffs,
-                        &mut parallel_scratch,
-                        max_threads,
-                    )
-                    .unwrap();
-                    std::hint::black_box(coeffs.as_slice());
-                });
-            },
-        );
+            group.bench_with_input(
+                BenchmarkId::new("interpn/parallel", format!("{len}x{len}")),
+                &image[..(len * len)],
+                |b, samples| {
+                    b.iter(|| {
+                        coefficients_par(
+                            dims,
+                            samples,
+                            &mut coeffs,
+                            &mut parallel_scratch,
+                            max_threads,
+                        )
+                        .unwrap();
+                        std::hint::black_box(coeffs.as_slice());
+                    });
+                },
+            );
+        }
+
+        #[cfg(feature = "__compare_itk")]
+        {
+            let itk_image = itk_spline::ItkImage2d::new(&image[..len * len], len, len).unwrap();
+            let mut itk_interpolator =
+                itk_spline::ItkSplineInterpolator2d::new(3, &itk_image).unwrap();
+            group.bench_function(
+                BenchmarkId::new("itk/WholeSymmetric", format!("{len}x{len}")),
+                move |b| {
+                    b.iter(|| {
+                        itk_interpolator.compute_coefficients().unwrap();
+                    });
+                },
+            );
+        }
 
         for ext in [WholeSymmetric, Periodic, Reflected] {
             group.bench_with_input(

@@ -5,7 +5,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ITK_SPLINE_BUILD_ITK "Download and build ITK when ITK_DIR is not set" ON)
 option(ITK_SPLINE_NATIVE "Compile Release builds of ITK and the bridge for the build machine" ON)
-option(ITK_SPLINE_REASSOCIATE "Allow floating-point reassociation in GCC/Clang Release builds" ON)
+option(ITK_SPLINE_REASSOCIATE "Allow floating-point reassociation in GCC/Clang Release builds" OFF)
 option(ITK_SPLINE_FAST_MATH "Allow fast floating-point optimizations" OFF)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

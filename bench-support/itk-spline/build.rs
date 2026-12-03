@@ -37,10 +37,14 @@ fn main() {
     if let Some(directory) = std::env::var_os("ITK_DIR") {
         config.define("ITK_DIR", directory);
     }
+    // Set the default explicitly so a previous Cargo build cannot cache ON.
+    config.define(
+        "ITK_SPLINE_REASSOCIATE",
+        std::env::var_os("ITK_SPLINE_REASSOCIATE").unwrap_or_else(|| "OFF".into()),
+    );
     for option in [
         "ITK_SPLINE_BUILD_ITK",
         "ITK_SPLINE_NATIVE",
-        "ITK_SPLINE_REASSOCIATE",
         "ITK_SPLINE_FAST_MATH",
     ] {
         if let Some(value) = std::env::var_os(option) {
