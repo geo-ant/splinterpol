@@ -3,6 +3,8 @@
 
 use std::ptr::null_mut;
 
+use crate::bindings::ItkSplineInterpolator2d_f64_interp_multi;
+
 #[allow(
     dead_code,
     non_camel_case_types,
@@ -24,6 +26,8 @@ impl std::fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+pub type Coord2d = bindings::Coord2d_f64;
 
 #[derive(Debug)]
 /// 2D float64 itk image
@@ -86,6 +90,25 @@ impl<'a> ItkSplineInterpolator2d<'a> {
         unsafe {
             if !bindings::ItkSplineInterpolator2d_f64_compute_coefficients(self.inner) {
                 return Err(Error("computing coefficients failed"));
+            }
+        }
+        Ok(())
+    }
+
+    /// interpolate at the given multiple sites
+    pub fn interp_multi(&mut self, sites: &[Coord2d], out: &mut [f64]) -> Result<(), Error> {
+        if sites.len() != out.len() {
+            return Err(Error("sites and output length don't match"));
+        }
+
+        unsafe {
+            if !ItkSplineInterpolator2d_f64_interp_multi(
+                self.inner,
+                sites.as_ptr(),
+                sites.len(),
+                out.as_mut_ptr(),
+            ) {
+                return Err(Error("error interpolating"));
             }
         }
         Ok(())

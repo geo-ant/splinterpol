@@ -21,6 +21,11 @@ struct ItkSplineInterpolator2d_f64 {
   void *state;
 };
 
+struct Coord2d_f64 {
+  double row;
+  double col;
+};
+
 EXTERNC bool ItkImage2d_f64_create(struct ItkImage2d_f64 *img, double const *data,
                                size_t width, size_t height);
 EXTERNC void ItkImage2d_f64_destroy(struct ItkImage2d_f64 *img);
@@ -40,3 +45,9 @@ ItkSplineInterpolator2d_f64_destroy(struct ItkSplineInterpolator2d_f64 *interp);
 
 EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(
     struct ItkSplineInterpolator2d_f64 interp);
+
+
+EXTERNC bool ItkSplineInterpolator2d_f64_interp_multi(
+    struct ItkSplineInterpolator2d_f64 interp, struct Coord2d_f64 const*sites,
+    size_t num_sites, double* out_values);
+

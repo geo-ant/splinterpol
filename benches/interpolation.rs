@@ -159,6 +159,28 @@ fn bench_interpolation_2d_random_resample(c: &mut Criterion) {
             );
         }
 
+        // itk
+        #[cfg(feature = "__compare_itk")]
+        {
+            use itk_spline::ItkSplineInterpolator2d;
+
+            let sites: Vec<itk_spline::Coord2d> = rows
+                .iter()
+                .copied()
+                .zip(cols.iter().copied())
+                .map(|(row, col)| itk_spline::Coord2d { row, col })
+                .collect();
+            let itk_image = itk_spline::ItkImage2d::new(&data[..pixel_count], len, len).unwrap();
+            let mut itk_interp = ItkSplineInterpolator2d::new(3, &itk_image).unwrap();
+
+            // NOTE: Don't forget to do that!
+            itk_interp.compute_coefficients().unwrap();
+
+            group.bench_function(BenchmarkId::new("itk", format!("{len}x{len}")), |b| {
+                b.iter(|| itk_interp.interp_multi(&sites, &mut out).unwrap());
+            });
+        }
+
         // splinterpol
         {
             let positions: Vec<_> = rows
