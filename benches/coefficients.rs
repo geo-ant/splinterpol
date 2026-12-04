@@ -40,19 +40,22 @@ fn bench_coefficients_1d(c: &mut Criterion) {
         // interpn get's to reuse the cache and scratch in the hope that this
         // will produce a benchmark that is most favorable to interpn, since
         // it's not my crate and I don't want to be biased.
-        let dims = [len];
-        let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 1>::coeff_storage_len(dims)];
-        let mut scratch = vec![0.0; MultiBsplineRegular::<f64, 1>::construction_scratch_len(dims)];
-        group.bench_with_input(
-            BenchmarkId::new("interpn/regular", len),
-            &data[..len],
-            |b, samples| {
-                b.iter(|| {
-                    coefficients(dims, samples, &mut coeffs, &mut scratch).unwrap();
-                    std::hint::black_box(coeffs.as_slice());
-                });
-            },
-        );
+        {
+            let dims = [len];
+            let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 1>::coeff_storage_len(dims)];
+            let mut scratch =
+                vec![0.0; MultiBsplineRegular::<f64, 1>::construction_scratch_len(dims)];
+            group.bench_with_input(
+                BenchmarkId::new("interpn/regular", len),
+                &data[..len],
+                |b, samples| {
+                    b.iter(|| {
+                        coefficients(dims, samples, &mut coeffs, &mut scratch).unwrap();
+                        std::hint::black_box(coeffs.as_slice());
+                    });
+                },
+            );
+        }
 
         #[cfg(feature = "__compare_mkl")]
         {

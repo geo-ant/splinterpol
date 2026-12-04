@@ -52,32 +52,36 @@ fn bench_end2end_1d_random_resample(c: &mut Criterion) {
 
     for len in SIZES {
         group.throughput(Throughput::Elements(len as u64));
-
-        let dims = [len];
-        let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 1>::coeff_storage_len(dims)];
-        let mut scratch = vec![0.0; MultiBsplineRegular::<f64, 1>::construction_scratch_len(dims)];
         let mut out = vec![0.0; len];
-        group.bench_function(BenchmarkId::new("interpn/regular", len), |b| {
-            b.iter_batched_ref(
-                || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
-                |positions| {
-                    let interpn = MultiBsplineRegular::from_values_with_workspace(
-                        dims,
-                        [0.0],
-                        [1.0],
-                        &data[..len],
-                        &mut coeffs,
-                        &mut scratch,
-                        false,
-                    )
-                    .unwrap();
 
-                    interpn.interp(&[positions.as_slice()], &mut out).unwrap();
-                    std::hint::black_box(out.as_slice());
-                },
-                BatchSize::PerIteration,
-            );
-        });
+        // interpn
+        {
+            let dims = [len];
+            let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 1>::coeff_storage_len(dims)];
+            let mut scratch =
+                vec![0.0; MultiBsplineRegular::<f64, 1>::construction_scratch_len(dims)];
+            group.bench_function(BenchmarkId::new("interpn/regular", len), |b| {
+                b.iter_batched_ref(
+                    || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
+                    |positions| {
+                        let interpn = MultiBsplineRegular::from_values_with_workspace(
+                            dims,
+                            [0.0],
+                            [1.0],
+                            &data[..len],
+                            &mut coeffs,
+                            &mut scratch,
+                            false,
+                        )
+                        .unwrap();
+
+                        interpn.interp(&[positions.as_slice()], &mut out).unwrap();
+                        std::hint::black_box(out.as_slice());
+                    },
+                    BatchSize::PerIteration,
+                );
+            });
+        }
 
         #[cfg(feature = "__compare_mkl")]
         {
@@ -100,24 +104,28 @@ fn bench_end2end_1d_random_resample(c: &mut Criterion) {
             });
         }
 
-        let mut splinterpol_coeffs = vec![0.0; len];
-        group.bench_function(BenchmarkId::new("splinterpol/WholeSymmetric", len), |b| {
-            b.iter_batched_ref(
-                || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
-                |positions| {
-                    splinterpol_coeffs.copy_from_slice(&data[..len]);
-                    let interp1d = SplineInterpolator1d::builder(BSpline3::<f64>::new())
-                        .extension(splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric)
-                        .row_blocksize::<8>()
-                        .build(splinterpol_coeffs.as_mut_slice(), epsilon)
-                        .unwrap();
+        {
+            let mut splinterpol_coeffs = vec![0.0; len];
+            group.bench_function(BenchmarkId::new("splinterpol/WholeSymmetric", len), |b| {
+                b.iter_batched_ref(
+                    || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
+                    |positions| {
+                        splinterpol_coeffs.copy_from_slice(&data[..len]);
+                        let interp1d = SplineInterpolator1d::builder(BSpline3::<f64>::new())
+                            .extension(
+                                splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric,
+                            )
+                            .row_blocksize::<8>()
+                            .build(splinterpol_coeffs.as_mut_slice(), epsilon)
+                            .unwrap();
 
-                    interp1d.interp_multi(positions, &mut out).unwrap();
-                    std::hint::black_box(out.as_slice());
-                },
-                BatchSize::PerIteration,
-            );
-        });
+                        interp1d.interp_multi(positions, &mut out).unwrap();
+                        std::hint::black_box(out.as_slice());
+                    },
+                    BatchSize::PerIteration,
+                );
+            });
+        }
     }
 }
 
@@ -132,93 +140,102 @@ fn bench_end2end_2d_random_resample(c: &mut Criterion) {
     for len in SIZES {
         let pixel_count = len * len;
         group.throughput(Throughput::Elements(pixel_count as u64));
-        let dims = [len, len];
-        let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 2>::coeff_storage_len(dims)];
-        let mut scratch = vec![0.0; MultiBsplineRegular::<f64, 2>::construction_scratch_len(dims)];
         let mut out = vec![0.0; pixel_count];
-        group.bench_function(
-            BenchmarkId::new("interpn/regular", format!("{len}x{len}")),
-            |b| {
-                b.iter_batched_ref(
-                    || {
-                        (
-                            make_random_data_with_rng(
-                                &mut rng,
-                                pixel_count,
-                                0.0..((len - 1) as f64),
-                            ),
-                            make_random_data_with_rng(
-                                &mut rng,
-                                pixel_count,
-                                0.0..((len - 1) as f64),
-                            ),
-                        )
-                    },
-                    |positions| {
-                        let interpn = MultiBsplineRegular::from_values_with_workspace(
-                            dims,
-                            [0.0, 0.0],
-                            [1.0, 1.0],
-                            &data[..pixel_count],
-                            &mut coeffs,
-                            &mut scratch,
-                            false,
-                        )
-                        .unwrap();
 
-                        interpn
-                            .interp(&[positions.0.as_slice(), positions.1.as_slice()], &mut out)
-                            .unwrap();
-                        std::hint::black_box(out.as_slice());
-                    },
-                    BatchSize::PerIteration,
-                );
-            },
-        );
-        let mut splinterpol_coeffs = vec![0.0; pixel_count];
-        group.bench_function(
-            BenchmarkId::new("splinterpol/WholeSymmetric", format!("{len}x{len}")),
-            |b| {
-                b.iter_batched_ref(
-                    || {
-                        let access_indices = make_random_data_with_rng(
-                            &mut rng,
-                            2 * pixel_count,
-                            0.0..((len - 1) as f64),
-                        );
-                        let (rows, cols) = access_indices.split_at(pixel_count);
-                        rows.iter()
-                            .zip(cols)
-                            .map(|(&row, &col)| Coord::row(row).col(col))
-                            .collect::<Vec<_>>()
-                    },
-                    |positions| {
-                        splinterpol_coeffs.copy_from_slice(&data[..pixel_count]);
-                        let interp2d = SplineInterpolator2d::builder(BSpline3::<f64>::new())
-                            .extension(
-                                splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric,
+        // interpn
+        {
+            let dims = [len, len];
+            let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 2>::coeff_storage_len(dims)];
+            let mut scratch =
+                vec![0.0; MultiBsplineRegular::<f64, 2>::construction_scratch_len(dims)];
+            group.bench_function(
+                BenchmarkId::new("interpn/regular", format!("{len}x{len}")),
+                |b| {
+                    b.iter_batched_ref(
+                        || {
+                            (
+                                make_random_data_with_rng(
+                                    &mut rng,
+                                    pixel_count,
+                                    0.0..((len - 1) as f64),
+                                ),
+                                make_random_data_with_rng(
+                                    &mut rng,
+                                    pixel_count,
+                                    0.0..((len - 1) as f64),
+                                ),
                             )
-                            .row_blocksize::<8>()
-                            .col_blocksize::<8>()
-                            .build(
-                                RowMajor {
-                                    data: splinterpol_coeffs.as_mut_slice(),
-                                    width: len.try_into().unwrap(),
-                                    height: len.try_into().unwrap(),
-                                },
-                                epsilon,
+                        },
+                        |positions| {
+                            let interpn = MultiBsplineRegular::from_values_with_workspace(
+                                dims,
+                                [0.0, 0.0],
+                                [1.0, 1.0],
+                                &data[..pixel_count],
+                                &mut coeffs,
+                                &mut scratch,
+                                false,
                             )
                             .unwrap();
 
-                        for (&position, value) in positions.iter().zip(out.iter_mut()) {
-                            *value = interp2d.interp_single(position).unwrap();
-                        }
-                        std::hint::black_box(out.as_slice());
-                    },
-                    BatchSize::PerIteration,
-                );
-            },
-        );
+                            interpn
+                                .interp(&[positions.0.as_slice(), positions.1.as_slice()], &mut out)
+                                .unwrap();
+                            std::hint::black_box(out.as_slice());
+                        },
+                        BatchSize::PerIteration,
+                    );
+                },
+            );
+        }
+
+        // splinterpol
+        {
+            let mut splinterpol_coeffs = vec![0.0; pixel_count];
+            group.bench_function(
+                BenchmarkId::new("splinterpol/WholeSymmetric", format!("{len}x{len}")),
+                |b| {
+                    b.iter_batched_ref(
+                        || {
+                            let access_indices = make_random_data_with_rng(
+                                &mut rng,
+                                2 * pixel_count,
+                                0.0..((len - 1) as f64),
+                            );
+                            let (rows, cols) = access_indices.split_at(pixel_count);
+                            rows.iter()
+                                .zip(cols)
+                                .map(|(&row, &col)| Coord::row(row).col(col))
+                                .collect::<Vec<_>>()
+                        },
+                        |positions| {
+                            splinterpol_coeffs.copy_from_slice(&data[..pixel_count]);
+                            let interp2d = SplineInterpolator2d::builder(BSpline3::<f64>::new())
+                                .extension(
+                                    splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric,
+                                )
+                                .row_blocksize::<8>()
+                                .col_blocksize::<8>()
+                                .build(
+                                    RowMajor {
+                                        data: splinterpol_coeffs.as_mut_slice(),
+                                        width: len.try_into().unwrap(),
+                                        height: len.try_into().unwrap(),
+                                    },
+                                    epsilon,
+                                )
+                                .unwrap();
+
+                            for (&position, value) in positions.iter().zip(out.iter_mut()) {
+                                *value = interp2d.interp_single(position).unwrap();
+                            }
+                            std::hint::black_box(out.as_slice());
+                        },
+                        BatchSize::PerIteration,
+                    );
+                },
+            );
+        }
     }
 }
 
