@@ -67,6 +67,32 @@ impl Drop for ItkImage2d {
     }
 }
 
+/// thin wrapper around the 1D image type of itk
+pub struct ItkImage1d {
+    inner: bindings::ItkImage1d_f64,
+}
+
+impl Drop for ItkImage1d {
+    fn drop(&mut self) {
+        unsafe {
+            bindings::ItkImage1d_f64_destroy(&mut self.inner);
+        }
+    }
+}
+
+impl ItkImage1d {
+    /// copy the data into the image
+    pub fn new(data: &[f64]) -> Result<Self, Error> {
+        let mut inner = bindings::ItkImage1d_f64 { handle: null_mut() };
+        unsafe {
+            if !bindings::ItkImage1d_f64_create(&mut inner, data.as_ptr(), data.len()) {
+                return Err(Error("failed to create image"));
+            }
+        }
+        Ok(Self { inner })
+    }
+}
+
 /// 2d interpolator. Computing coefficients must be done manually
 /// at least once before using it for interpolation
 pub struct ItkSplineInterpolator2d<'a> {
@@ -127,5 +153,68 @@ impl<'a> Drop for ItkSplineInterpolator2d<'a> {
         unsafe {
             bindings::ItkSplineInterpolator2d_f64_destroy(&mut self.inner);
         }
+    }
+}
+
+/// 1d interpolator. Computing coefficients must be done manually
+/// at least once before using it for interpolation
+pub struct ItkSplineInterpolator1d<'a> {
+    inner: bindings::ItkSplineInterpolator1d_f64,
+    #[expect(dead_code)]
+    image: &'a ItkImage1d,
+}
+
+impl<'a> Drop for ItkSplineInterpolator1d<'a> {
+    fn drop(&mut self) {
+        unsafe {
+            bindings::ItkSplineInterpolator1d_f64_destroy(&mut self.inner);
+        }
+    }
+}
+
+impl<'a> ItkSplineInterpolator1d<'a> {
+    /// just prepares the downstream processing but does not yet calculate the
+    /// coefficients!
+    pub fn new(spline_order: u8, image: &'a ItkImage1d) -> Result<Self, Error> {
+        let mut inner = bindings::ItkSplineInterpolator1d_f64 { state: null_mut() };
+
+        unsafe {
+            if !bindings::ItkSplineInterpolator1d_f64_create(&mut inner, spline_order, image.inner)
+            {
+                return Err(Error("failed creating interpolator 1d"));
+            }
+        }
+
+        Ok(Self { inner, image })
+    }
+
+    /// compute the actual spline coefficients. This has to be done manually
+    /// before using this for interpolation
+    pub fn compute_coefficients(&mut self) -> Result<(), Error> {
+        unsafe {
+            if !bindings::ItkSplineInterpolator1d_f64_compute_coefficients(self.inner) {
+                return Err(Error("computing coefficients failed"));
+            }
+        }
+        Ok(())
+    }
+
+    /// interpolate at the given multiple sites
+    pub fn interp_multi(&mut self, sites: &[f64], out: &mut [f64]) -> Result<(), Error> {
+        if sites.len() != out.len() {
+            return Err(Error("sites and output length don't match"));
+        }
+
+        unsafe {
+            if !bindings::ItkSplineInterpolator1d_f64_interp_multi(
+                self.inner,
+                sites.as_ptr(),
+                sites.len(),
+                out.as_mut_ptr(),
+            ) {
+                return Err(Error("error interpolating"));
+            }
+        }
+        Ok(())
     }
 }

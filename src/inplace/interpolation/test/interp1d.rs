@@ -1,3 +1,21 @@
+// generate a synthetic 1d test set
+fn gen_samples1d(len: usize) -> Vec<f64> {
+    // we use a synthethic image here for 1d signals
+    // which is a sine with chirp that's multiplied with an exponential
+    let fstart = 0.001;
+    let fend = 0.45;
+    let flen = len as f64;
+    let f = |x| {
+        let x = x as f64;
+        (100. * f64::exp(-x / (flen / 3.)))
+            * f64::sin(
+                2. * core::f64::consts::PI
+                    * (fstart * x + (fend - fstart) / (2. * flen - 2.) * x.powi(2)),
+            )
+    };
+    (0..len).map(f).collect()
+}
+
 // this is a long ass test...
 use crate::inplace::SplineInterpolator1d;
 use crate::test_utils::Const;
@@ -509,20 +527,7 @@ fn input_is_reproduced_on_original_grid_1d<
 ) where
     B: BSpline<Float = f64> + BSplinePrefilter<NP> + BSplineWeights<NW>,
 {
-    // we use a synthethic image here for 1d signals
-    // which is a sine with chirp that's multiplied with an exponential
-    let fstart = 0.001;
-    let fend = 0.45;
-    let flen = len as f64;
-    let f = |x| {
-        let x = x as f64;
-        (100. * f64::exp(-x / (flen / 3.)))
-            * f64::sin(
-                2. * core::f64::consts::PI
-                    * (fstart * x + (fend - fstart) / (2. * flen - 2.) * x.powi(2)),
-            )
-    };
-    let data: Vec<_> = (0..len).map(f).collect();
+    let data = gen_samples1d(len);
 
     let fmax = data
         .iter()
@@ -575,20 +580,7 @@ fn bspline3_interpolation_wholesym_vs_mkl<const ROW_BLOCKSIZE: usize>(
 
     let bspline = BSpline3::new();
     let ext = InplaceBoundaryExtension::WholeSymmetric;
-    // we use a synthethic image here for 1d signals
-    // which is a sine with chirp that's multiplied with an exponential
-    let fstart = 0.001;
-    let fend = 0.45;
-    let flen = len as f64;
-    let f = |x| {
-        let x = x as f64;
-        (100. * f64::exp(-x / (flen / 3.)))
-            * f64::sin(
-                2. * core::f64::consts::PI
-                    * (fstart * x + (fend - fstart) / (2. * flen - 2.) * x.powi(2)),
-            )
-    };
-    let data: Vec<_> = (0..len).map(f).collect();
+    let data = gen_samples1d(len);
 
     let fmax = data
         .iter()
@@ -641,4 +633,42 @@ fn enable_mkl_on_my_machine() {
             "Running on my local x64 machine? Enable the `__compare_mkl` feature (sorry if you're not me)"
         );
     }
+}
+
+#[test_case(BSpline2::<f64>::new(),1024,Const::<8>)]
+// [cfg(feature = "__compare_itk")]
+fn interpolation_accuracy_on_grid_matches_itk<
+    B,
+    const NP: usize,
+    const NW: usize,
+    const BS: usize,
+>(
+    bspline: B,
+    len: usize,
+    _blocksize: Const<BS>,
+) where
+    B: BSpline<Float = f64> + BSplineWeights<NW> + BSplinePrefilter<NP>,
+{
+    let degree: u8 = B::DEGREE.try_into().unwrap();
+    // we keep eps fixed to the suggested maximum here
+    let epsilon = 1e-12;
+    // ITK only does mirror boundary conditions so that's what we'll use
+    // https://docs.itk.org/projects/doxygen/en/stable/classitk_1_1BSplineDecompositionImageFilter.html#details
+    let ext = InplaceBoundaryExtension::WholeSymmetric;
+
+    let data = gen_samples1d(len);
+
+    let fmax = data
+        .iter()
+        .copied()
+        .map(f64::abs)
+        .max_by(|a, b| f64::total_cmp(a, b))
+        .unwrap();
+
+    let splinterp = SplineInterpolator1d::builder(bspline)
+        .extension(ext)
+        .row_blocksize::<BS>()
+        .build(data.clone(), epsilon)
+        .unwrap();
+    todo!()
 }

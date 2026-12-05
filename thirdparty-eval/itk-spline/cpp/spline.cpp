@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 // sorry this is a fucking mess, but I stuck all the cpp "backend" code in there
@@ -168,19 +169,60 @@ static void *ItkSplineInterpolatorNd_create_impl( // 1-5 allowed
   }
 }
 
-template<typename T, size_t DIM>
-static bool ItkSplineInterpolatorNd_compute_coefficients_impl(void* state) {
+template <typename T, size_t DIM>
+static bool ItkSplineInterpolatorNd_compute_coefficients_impl(void *state) {
   if (!state) {
     return false;
   }
 
-  auto pstate =
-      static_cast<internal::InterpolatorState<T, DIM> *>(state);
+  auto pstate = static_cast<internal::InterpolatorState<T, DIM> *>(state);
   try {
     // I think this only works because we're fixing input and output already
     pstate->decomp->UpdateOutputData(pstate->decomp->GetOutput());
   } catch (...) {
     return false;
+  }
+
+  return true;
+}
+
+template <typename T, size_t DIM> struct InterpolationSite {
+  static_assert(
+      DIM == 1 || (DIM == 2 && std::is_same_v<T, double>),
+      "No interpolation coordinate type for this scalar and dimension");
+  using type = std::conditional_t<DIM == 1, T, Coord2d_f64>;
+};
+
+template <typename T, size_t DIM>
+static bool ItkSplineInterpolatorNd_interp_multi_impl(
+    void *state, typename InterpolationSite<T, DIM>::type const *const sites,
+    size_t const num_sites, T *const out_values) {
+  if (!state || !out_values || !sites) {
+    return false;
+  }
+
+  auto pstate = static_cast<internal::InterpolatorState<T, DIM> *>(state);
+
+  typename internal::Resampler<T, DIM>::ContinuousIndexType interp_idx;
+
+  for (size_t j = 0; j < num_sites; ++j) {
+    if constexpr (DIM == 1) {
+      interp_idx[0] = sites[j];
+    } else {
+      interp_idx[0] = sites[j].col;
+      interp_idx[1] = sites[j].row;
+    }
+
+#ifndef NDEBUG
+    if (!pstate->resampler->IsInsideBuffer(interp_idx)) {
+      return false;
+    }
+#endif
+
+    // the thread id makes it so that the work buffer from the
+    // number of work units creates above is reused.
+    // This should allow ITK to avoid useless allocations
+    out_values[j] = pstate->resampler->EvaluateAtContinuousIndex(interp_idx, 0);
   }
 
   return true;
@@ -261,13 +303,15 @@ ItkSplineInterpolator1d_f64_create(struct ItkSplineInterpolator1d_f64 *interp,
 EXTERNC bool ItkSplineInterpolator2d_f64_compute_coefficients(
     struct ItkSplineInterpolator2d_f64 interp) {
 
-  return internal::ItkSplineInterpolatorNd_compute_coefficients_impl<double, 2>(interp.state);
+  return internal::ItkSplineInterpolatorNd_compute_coefficients_impl<double, 2>(
+      interp.state);
 }
 
 EXTERNC bool ItkSplineInterpolator1d_f64_compute_coefficients(
     struct ItkSplineInterpolator1d_f64 interp) {
 
-  return internal::ItkSplineInterpolatorNd_compute_coefficients_impl<double, 1>(interp.state);
+  return internal::ItkSplineInterpolatorNd_compute_coefficients_impl<double, 1>(
+      interp.state);
 }
 
 EXTERNC bool ItkSplineInterpolator2d_f64_interp_multi(
@@ -275,33 +319,15 @@ EXTERNC bool ItkSplineInterpolator2d_f64_interp_multi(
     struct Coord2d_f64 const *const sites, size_t const num_sites,
     double *const out_values) {
 
-  if (!interp.state || !out_values || !sites) {
-    return false;
-  }
+  return internal::ItkSplineInterpolatorNd_interp_multi_impl<double, 2>(
+      interp.state, sites, num_sites, out_values);
+}
 
-  auto pstate =
-      static_cast<internal::InterpolatorState<double, 2> *>(interp.state);
-
-  internal::Resampler<double, 2>::ContinuousIndexType interp_idx;
-
-  for (size_t j = 0; j < num_sites; ++j) {
-
-    interp_idx[0] = sites[j].col;
-    interp_idx[1] = sites[j].row;
-
-#ifndef NDEBUG
-    if (!pstate->resampler->IsInsideBuffer(interp_idx)) {
-      return false;
-    }
-#endif
-
-    // the thread id makes it so that the work buffer from the
-    // number of work units creates above is reused.
-    // This should allow ITK to avoid useless allocations
-    out_values[j] = pstate->resampler->EvaluateAtContinuousIndex(interp_idx, 0);
-  }
-
-  return true;
+EXTERNC bool ItkSplineInterpolator1d_f64_interp_multi(
+    struct ItkSplineInterpolator1d_f64 interp, double const *sites,
+    size_t num_sites, double *out_values) {
+  return internal::ItkSplineInterpolatorNd_interp_multi_impl<double, 1>(
+      interp.state, sites, num_sites, out_values);
 }
 
 EXTERNC void ItkSplineInterpolator2d_f64_destroy(

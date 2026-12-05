@@ -25,7 +25,7 @@ __bench_internal = []
 # another internal feature to activate benchmarking against mkl
 __compare_mkl = ["mkl-spline/mkl"]
 __compare_itk = ["itk-spline/itk"]
-default = ["no_std"]
+default = ["no_std", "__compare_itk"] # <--- FIXME TODO REMOVE itk feature from default!!!
 
 [dependencies]
 # see: docs.rs/crate/num-traits/latest
