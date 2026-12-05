@@ -31,6 +31,13 @@ pub type Coord2d = bindings::Coord2d_f64;
 
 #[derive(Debug)]
 /// 2D float64 itk image
+///
+/// ## Boundary Conditions
+///
+/// The documentation of ITK states that ITK uses mirror boundary condidtions,
+/// which translates to whole-symmetric boundary conditions in splinterpol:
+///
+/// https://docs.itk.org/projects/doxygen/en/stable/classitk_1_1BSplineDecompositionImageFilter.html#details
 pub struct ItkImage2d {
     inner: bindings::ItkImage2d_f64,
 }
