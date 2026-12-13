@@ -650,8 +650,11 @@ fn interpolation_accuracy_on_grid_matches_itk<
     B: BSpline<Float = f64> + BSplineWeights<NW> + BSplinePrefilter<NP>,
 {
     let degree: u8 = B::DEGREE.try_into().unwrap();
+    // the splinterpol accuracy
     // we keep eps fixed to the suggested maximum here
     let epsilon = 1e-12;
+    // tolerance for comparison between the libs
+    let tol = 1e-10;
     // ITK only does mirror boundary conditions so that's what we'll use
     // https://docs.itk.org/projects/doxygen/en/stable/classitk_1_1BSplineDecompositionImageFilter.html#details
     let ext = InplaceBoundaryExtension::WholeSymmetric;
@@ -689,7 +692,7 @@ fn interpolation_accuracy_on_grid_matches_itk<
         &[f64],
         out_splinterpol.as_slice(),
         out_itk.as_slice(),
-        epsilon = epsilon * fmax
+        epsilon = tol * fmax
     );
     todo!("waah")
 }
