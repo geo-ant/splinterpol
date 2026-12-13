@@ -635,14 +635,24 @@ fn enable_mkl_on_my_machine() {
     }
 }
 
-#[test_case(BSpline2::<f64>::new(),128,Const::<8>)]
-// [cfg(feature = "__compare_itk")]
-fn interpolation_accuracy_on_grid_matches_itk<
-    B,
-    const NP: usize,
-    const NW: usize,
-    const BS: usize,
->(
+#[cfg(feature = "__compare_itk")]
+#[test_case(BSpline2::<f64>::new(),127,Const::<1>)]
+#[test_case(BSpline3::<f64>::new(),127,Const::<1>)]
+#[test_case(BSpline4::<f64>::new(),127,Const::<1>)]
+#[test_case(BSpline5::<f64>::new(),127,Const::<1>)]
+#[test_case(BSpline2::<f64>::new(),127,Const::<8>)]
+#[test_case(BSpline3::<f64>::new(),127,Const::<8>)]
+#[test_case(BSpline4::<f64>::new(),127,Const::<8>)]
+#[test_case(BSpline5::<f64>::new(),127,Const::<8>)]
+#[test_case(BSpline2::<f64>::new(),1027,Const::<1>)]
+#[test_case(BSpline3::<f64>::new(),1027,Const::<1>)]
+#[test_case(BSpline4::<f64>::new(),1027,Const::<1>)]
+#[test_case(BSpline5::<f64>::new(),1027,Const::<1>)]
+#[test_case(BSpline2::<f64>::new(),1027,Const::<8>)]
+#[test_case(BSpline3::<f64>::new(),1027,Const::<8>)]
+#[test_case(BSpline4::<f64>::new(),1027,Const::<8>)]
+#[test_case(BSpline5::<f64>::new(),1027,Const::<8>)]
+fn interpolation_accuracy_matches_itk_1d<B, const NP: usize, const NW: usize, const BS: usize>(
     bspline: B,
     len: usize,
     _blocksize: Const<BS>,
@@ -694,5 +704,4 @@ fn interpolation_accuracy_on_grid_matches_itk<
         out_itk.as_slice(),
         epsilon = tol * fmax
     );
-    todo!("waah")
 }
