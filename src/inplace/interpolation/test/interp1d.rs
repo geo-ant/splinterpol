@@ -635,7 +635,7 @@ fn enable_mkl_on_my_machine() {
     }
 }
 
-#[test_case(BSpline2::<f64>::new(),1024,Const::<8>)]
+#[test_case(BSpline2::<f64>::new(),128,Const::<8>)]
 // [cfg(feature = "__compare_itk")]
 fn interpolation_accuracy_on_grid_matches_itk<
     B,
@@ -670,5 +670,26 @@ fn interpolation_accuracy_on_grid_matches_itk<
         .row_blocksize::<BS>()
         .build(data.clone(), epsilon)
         .unwrap();
-    todo!()
+
+    let itk_image = itk_spline::ItkImage1d::new(&data).unwrap();
+    let mut itk_interp = itk_spline::ItkSplineInterpolator1d::new(degree, &itk_image).unwrap();
+    itk_interp.compute_coefficients().unwrap();
+
+    let sites: Vec<_> = (0..(10 * (len - 1))).map(|idx| idx as f64 / 10.).collect();
+
+    let mut out_splinterpol = vec![0.; sites.len()];
+    let mut out_itk = vec![-1.; sites.len()];
+
+    splinterp
+        .interp_multi(&sites, &mut out_splinterpol)
+        .unwrap();
+    itk_interp.interp_multi(&sites, &mut out_itk).unwrap();
+
+    assert_approx_eq!(
+        &[f64],
+        out_splinterpol.as_slice(),
+        out_itk.as_slice(),
+        epsilon = epsilon * fmax
+    );
+    todo!("waah")
 }
