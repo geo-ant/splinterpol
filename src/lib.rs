@@ -1,4 +1,44 @@
 #![doc=include_str!("../README.md")]
+//!
+//! ## Accuracy
+//!
+//! The coefficient calculation methods take a parameter `epsilon`, which determines
+//! the _relative accuracry_ of how faithfully the function values are reproduced
+//! _on the sample grid_. That means for a given epsilon, the maximum error will
+//! be less than `epsilon * f_absmax`, where `f_absmax` is the biggest absolute
+//! function value, see also [here](inplace::coefficients::coefficients2d) for
+//! more documentation. This inequality holds for `epsilon` as low a `1e-12`
+//! (for `f64` values), but after that this strict guarantee breaks down due to
+//! floating point errors.
+//!
+//! **NOTE**: this _doesn't_ give us the _interpolation_ accuracy between grid
+//! points which is determined much more by how faithfully the splines can
+//! approximate the true underlying function.
+//!
+//! [ITK](https://docs.itk.org/projects/doxygen/en/stable/classitk_1_1BSplineDecompositionImageFilter.html)
+//! uses a very similar approximation as `splinterpol` but it doesn't make it
+//! configurable. [Intel MKL](https://www.intel.com/content/www/us/en/docs/onemkl/developer-reference-c/2026-2/data-fitting-usage-examples.html#C-EXAMPLE-OF-CUBIC-SPLINE-BASED-INTERPOLATION)
+//! and [interpn](https://docs.rs/interpn/latest/interpn/multibspline/regular/struct.MultiBsplineRegular.html)
+//! do not use approximations in their interpolation conditions and can thus
+//! deliver more exact results at the expense of significantly higher calculation
+//! times for the coefficients (than _this_ crate).
+//!
+//! ## Runtime Benchmarks
+//!
+//! The repository comes with a benchmark suite. I'll report the results on my
+//! machines below. Please feel free to run the suite yourself and expand it.
+//!
+//! ### 1D Benchmarks
+//!
+//!
+//!
+//! I'll report the results of the end-to-end benchmarks here. For that I calculated
+//! the time it takes to resample `N` datapoints (in 1D) or an image of `N x N`
+//! points, respectively on
+//! result for resampling data for
+//!
+//! TODO!!!!!!!!!!!!
+//!
 //! ## Goals and Non-Goals
 //!
 //! ### Goals
@@ -34,7 +74,7 @@
 //! I'd just prompted an LLM to write it for me.
 //!
 //! Having said that, I've got net positive use out of LLMs for this project.
-//! I've used them for:
+//! I've used them e.g. for:
 //!
 //! * Explaining and rephrasing parts of the Briand and Monasse paper, when
 //!   I running into a section I found hard to understand.

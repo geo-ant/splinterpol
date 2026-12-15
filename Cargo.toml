@@ -25,6 +25,9 @@ __bench_internal = []
 # another internal feature to activate benchmarking against mkl
 __compare_mkl = ["mkl-spline/mkl"]
 __compare_itk = ["itk-spline/itk"]
+# whether to bench all boundary extensions in the coefficient benchmarks.
+# off by default to save some time.
+__bench_all_ext = []
 default = ["no_std", "__compare_itk"] # <--- FIXME TODO REMOVE itk feature from default!!!
 
 [dependencies]

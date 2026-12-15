@@ -55,7 +55,7 @@ fn bench_interpolation_1d_random_resample(c: &mut Criterion) {
             .unwrap();
 
             group.bench_with_input(
-                BenchmarkId::new("interpn/regular", len),
+                BenchmarkId::new("bspline3/interpn/regular", len),
                 &access_indices,
                 |b, positions| {
                     b.iter(|| {
@@ -74,7 +74,7 @@ fn bench_interpolation_1d_random_resample(c: &mut Criterion) {
             mkl_interp.calculate_coefficients().unwrap();
             let mut mkl_out = vec![0.0; len];
             group.bench_with_input(
-                BenchmarkId::new("mkl/WholeSymmetric", len),
+                BenchmarkId::new("bspline3/mkl/WholeSymmetric", len),
                 &access_indices,
                 |b, positions| {
                     b.iter(|| {
@@ -87,6 +87,18 @@ fn bench_interpolation_1d_random_resample(c: &mut Criterion) {
             );
         }
 
+        // itk
+        #[cfg(feature = "__compare_itk")]
+        {
+            let itk_image = itk_spline::ItkImage1d::new(&data[..len]).unwrap();
+            let mut itk_interp = itk_spline::ItkSplineInterpolator1d::new(3, &itk_image).unwrap();
+            // NOTE: Don't forget to do that!
+            itk_interp.compute_coefficients().unwrap();
+            group.bench_function(BenchmarkId::new("bspline3/itk/WholeSymmetric", len), |b| {
+                b.iter(|| itk_interp.interp_multi(&access_indices, &mut out).unwrap());
+            });
+        }
+
         // splinterpol
         {
             let splinterp2d = SplineInterpolator1d::builder(BSpline3::<f64>::new())
@@ -96,7 +108,7 @@ fn bench_interpolation_1d_random_resample(c: &mut Criterion) {
                 .unwrap();
 
             group.bench_with_input(
-                BenchmarkId::new("splinterpol/WholeSymmetric", len),
+                BenchmarkId::new("bspline3/splinterpol/WholeSymmetric", len),
                 &access_indices,
                 |b, positions| {
                     b.iter(|| {
@@ -148,7 +160,7 @@ fn bench_interpolation_2d_random_resample(c: &mut Criterion) {
             .unwrap();
 
             group.bench_with_input(
-                BenchmarkId::new("interpn/regular", format!("{len}x{len}")),
+                BenchmarkId::new("bspline3/interpn/regular", format!("{len}x{len}")),
                 &[rows, cols],
                 |b, positions| {
                     b.iter(|| {
@@ -176,9 +188,12 @@ fn bench_interpolation_2d_random_resample(c: &mut Criterion) {
             // NOTE: Don't forget to do that!
             itk_interp.compute_coefficients().unwrap();
 
-            group.bench_function(BenchmarkId::new("itk", format!("{len}x{len}")), |b| {
-                b.iter(|| itk_interp.interp_multi(&sites, &mut out).unwrap());
-            });
+            group.bench_function(
+                BenchmarkId::new("bspline3/itk/WholeSymmetric", format!("{len}x{len}")),
+                |b| {
+                    b.iter(|| itk_interp.interp_multi(&sites, &mut out).unwrap());
+                },
+            );
         }
 
         // splinterpol
@@ -202,7 +217,10 @@ fn bench_interpolation_2d_random_resample(c: &mut Criterion) {
                 )
                 .unwrap();
             group.bench_with_input(
-                BenchmarkId::new("splinterpol/WholeSymmetric", format!("{len}x{len}")),
+                BenchmarkId::new(
+                    "bspline3/splinterpol/WholeSymmetric",
+                    format!("{len}x{len}"),
+                ),
                 &positions,
                 |b, positions| {
                     b.iter(|| {

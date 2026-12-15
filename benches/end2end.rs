@@ -60,7 +60,7 @@ fn bench_end2end_1d_random_resample(c: &mut Criterion) {
             let mut coeffs = vec![0.0; MultiBsplineRegular::<f64, 1>::coeff_storage_len(dims)];
             let mut scratch =
                 vec![0.0; MultiBsplineRegular::<f64, 1>::construction_scratch_len(dims)];
-            group.bench_function(BenchmarkId::new("interpn/regular", len), |b| {
+            group.bench_function(BenchmarkId::new("bspline3/interpn/regular", len), |b| {
                 b.iter_batched_ref(
                     || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
                     |positions| {
@@ -87,7 +87,7 @@ fn bench_end2end_1d_random_resample(c: &mut Criterion) {
         {
             let mut mkl_coeffs = vec![0.; 4 * (len - 1)];
             let mut mkl_out = vec![0.0; len];
-            group.bench_function(BenchmarkId::new("mkl/WholeSymmetric", len), |b| {
+            group.bench_function(BenchmarkId::new("bspline3/mkl/WholeSymmetric", len), |b| {
                 b.iter_batched_ref(
                     || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
                     |positions| {
@@ -104,27 +104,35 @@ fn bench_end2end_1d_random_resample(c: &mut Criterion) {
             });
         }
 
+        #[cfg(feature = "__compare_itk")]
+        {
+            todo!()
+        }
+
         {
             let mut splinterpol_coeffs = vec![0.0; len];
-            group.bench_function(BenchmarkId::new("splinterpol/WholeSymmetric", len), |b| {
-                b.iter_batched_ref(
-                    || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
-                    |positions| {
-                        splinterpol_coeffs.copy_from_slice(&data[..len]);
-                        let interp1d = SplineInterpolator1d::builder(BSpline3::<f64>::new())
-                            .extension(
-                                splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric,
-                            )
-                            .row_blocksize::<8>()
-                            .build(splinterpol_coeffs.as_mut_slice(), epsilon)
-                            .unwrap();
+            group.bench_function(
+                BenchmarkId::new("bspline3/splinterpol/WholeSymmetric", len),
+                |b| {
+                    b.iter_batched_ref(
+                        || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
+                        |positions| {
+                            splinterpol_coeffs.copy_from_slice(&data[..len]);
+                            let interp1d = SplineInterpolator1d::builder(BSpline3::<f64>::new())
+                                .extension(
+                                    splinterpol::inplace::InplaceBoundaryExtension::WholeSymmetric,
+                                )
+                                .row_blocksize::<8>()
+                                .build(splinterpol_coeffs.as_mut_slice(), epsilon)
+                                .unwrap();
 
-                        interp1d.interp_multi(positions, &mut out).unwrap();
-                        std::hint::black_box(out.as_slice());
-                    },
-                    BatchSize::PerIteration,
-                );
-            });
+                            interp1d.interp_multi(positions, &mut out).unwrap();
+                            std::hint::black_box(out.as_slice());
+                        },
+                        BatchSize::PerIteration,
+                    );
+                },
+            );
         }
     }
 }
@@ -149,7 +157,7 @@ fn bench_end2end_2d_random_resample(c: &mut Criterion) {
             let mut scratch =
                 vec![0.0; MultiBsplineRegular::<f64, 2>::construction_scratch_len(dims)];
             group.bench_function(
-                BenchmarkId::new("interpn/regular", format!("{len}x{len}")),
+                BenchmarkId::new("bspline3/interpn/regular", format!("{len}x{len}")),
                 |b| {
                     b.iter_batched_ref(
                         || {
@@ -193,7 +201,10 @@ fn bench_end2end_2d_random_resample(c: &mut Criterion) {
         {
             let mut splinterpol_coeffs = vec![0.0; pixel_count];
             group.bench_function(
-                BenchmarkId::new("splinterpol/WholeSymmetric", format!("{len}x{len}")),
+                BenchmarkId::new(
+                    "bspline3/splinterpol/WholeSymmetric",
+                    format!("{len}x{len}"),
+                ),
                 |b| {
                     b.iter_batched_ref(
                         || {
