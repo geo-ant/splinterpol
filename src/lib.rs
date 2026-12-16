@@ -47,7 +47,9 @@
 //! condition that cannot be configured.
 //!
 //! All benchmarks use `f64` precision and splinterpol uses blocking of `8`, or
-//! `8x8` respectively.
+//! `8x8` respectively. The somewhat weird data size of `127` and `4097` is due
+//! to cache effects making the measurements more noisy in the `4096` case but
+//! it doesn't change how the libraries compare to each other.
 //!
 //! ### TL;DR
 //!
@@ -67,43 +69,43 @@
 //! were pinned on processor 3.
 //!
 //! ```sh
-//! RUSTFLAGS="-C target-cpu=native -C target-feature=+fma" taskset -c 3 cargo bench --bench coefficients --features "fma,interpn/fma,__compare_mkl,__compare_itk"
-//! RUSTFLAGS="-C target-cpu=native -C target-feature=+fma" taskset -c 3 cargo bench --bench interpolation --features "fma,interpn/fma,__compare_mkl,__compare_itk"
+//! RUSTFLAGS="-C target-cpu=native -C target-feature=+fma" taskset -c 3 cargo bench --bench coefficients --features "fma,interpn/fma,__compare_mkl,__compare_itk" -- '/(127|4097|127x127|4097x4097)$'
+//! RUSTFLAGS="-C target-cpu=native -C target-feature=+fma" taskset -c 3 cargo bench --bench interpolation --features "fma,interpn/fma,__compare_mkl,__compare_itk" -- '/(127|4097|127x127|4097x4097)$'
 //! ```
 //!
 //! #### 1D coefficient generation
 //!
-//! | Backend     | Time for 128 samples | Time for 4096 samples |
+//! | Backend     | Time for 127 samples | Time for 4097 samples |
 //! | ----------- | -------------------: | --------------------: |
-//! | splinterpol | **0.1065 us**        | **2.76 us**           |
-//! | interpn     | 0.7342 us            | 23.76 us              |
-//! | ITK         | 0.9016 us            | 26.54 us              |
-//! | Intel MKL   | 0.7343 us            | 27.26 us              |
+//! | splinterpol | **0.1015 us**        | **2.728 us**          |
+//! | interpn     | 0.7306 us            | 23.92 us              |
+//! | ITK         | 0.8922 us            | 26.5 us               |
+//! | Intel MKL   | 0.7237 us            | 27.48 us              |
 //!
 //! #### 2D coefficient generation
 //!
-//! | Backend     | Time for 128x128 grid | Time for 4096x4096 grid |
+//! | Backend     | Time for 127x127 grid | Time for 4097x4097 grid |
 //! | ----------- | --------------------: | ----------------------: |
-//! | splinterpol | **66.45 us**          | **177.1 ms**            |
-//! | interpn     | 190 us                | 565.5 ms                |
-//! | ITK         | 251.2 us              | 939.2 ms                |
+//! | splinterpol | **46.55 us**          | **106.9 ms**            |
+//! | interpn     | 185.4 us              | 265.4 ms                |
+//! | ITK         | 200 us                | 277.5 ms                |
 //!
 //! #### 1D interpolation with precomputed coefficients
 //!
-//! | Backend     | Time for 128 samples | Time for 4096 samples |
+//! | Backend     | Time for 127 samples | Time for 4097 samples |
 //! | ----------- | -------------------: | --------------------: |
-//! | splinterpol | 0.2955 us            | 9.474 us              |
-//! | interpn     | 0.9053 us            | 28.31 us              |
-//! | ITK         | 1.648 us             | 51.2 us               |
-//! | Intel MKL   | **0.23 us**          | **6.388 us**          |
+//! | splinterpol | 0.2917 us            | 9.194 us              |
+//! | interpn     | 0.9099 us            | 28.4 us               |
+//! | ITK         | 1.565 us             | 50.79 us              |
+//! | Intel MKL   | **0.2413 us**        | **6.405 us**          |
 //!
 //! #### 2D interpolation with precomputed coefficients
 //!
-//! | Backend     | Time for 128x128 grid | Time for 4096x4096 grid |
+//! | Backend     | Time for 127x127 grid | Time for 4097x4097 grid |
 //! | ----------- | --------------------: | ----------------------: |
-//! | splinterpol | **209.5 us**          | **1.206 s**             |
-//! | interpn     | 393.8 us              | 1.442 s                 |
-//! | ITK         | 548.1 us              | 3.069 s                 |
+//! | splinterpol | **200.7 us**          | **1.216 s**             |
+//! | interpn     | 381.6 us              | 1.513 s                 |
+//! | ITK         | 536.1 us              | 3.115 s                 |
 //!
 //! ## Goals and Non-Goals
 //!
