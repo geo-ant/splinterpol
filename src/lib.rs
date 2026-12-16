@@ -25,19 +25,85 @@
 //!
 //! ## Runtime Benchmarks
 //!
-//! The repository comes with a benchmark suite. I'll report the results on my
-//! machines below. Please feel free to run the suite yourself and expand it.
+//! The following results are representative excerpts of the benchmark suite
+//! distributed with this crate. I encourage anyone to run the benchmarks themselves.
+//! All benchmarks compare **single-threaded** implementations only using **cubic splines**.
+//! They were run on a Desktop PC with a modern and decently powerful x64 processor
+//! as well as a 5 year old Android tablet with a mobile aarch64 processor running termux.
+//! The following benchmarks were run:
 //!
-//! ### 1D Benchmarks
+//! * **Coefficient Generation**: Precompute the coefficients for a given workload.
+//! * **Interpolation**: Perform interpolation at random floating point coordinates
+//!   for the workload. The number of coordinates on which to interpolate is the
+//!   same as the original workload size.
 //!
+//! This crate is benchmarked against [Intel MKL 2026.2](https://www.intel.com/content/www/us/en/developer/tools/oneapi/onemkl-download.html),
+//! [ITK 5.4.8](https://itk.org/), and [interpn 0.11.2](https://crates.io/crates/interpn).
+//! MKL only supports 1D workloads and [Intel processors](https://www.intel.com/content/www/us/en/developer/articles/system-requirements/oneapi-math-kernel-library-system-requirements.html),
+//! while the other libraries are platform-independent.
 //!
+//! Boundary condtitions for MKL and ITK libraries were matched to the whole-symmetric
+//! boundary condition in this crate. The interpn crate uses a different boundary
+//! condition that cannot be configured.
 //!
-//! I'll report the results of the end-to-end benchmarks here. For that I calculated
-//! the time it takes to resample `N` datapoints (in 1D) or an image of `N x N`
-//! points, respectively on
-//! result for resampling data for
+//! All benchmarks use `f64` precision and splinterpol uses blocking of `8`, or
+//! `8x8` respectively.
 //!
-//! TODO!!!!!!!!!!!!
+//! ### TL;DR
+//!
+//! * `splinterpol` comfortably beats `interpn` and `ITK` for both coefficient
+//!   calculation and interpolation on the tested workloads, making it the fastest for
+//!   end-to-end workloads.
+//! * `splinterpol` is much faster at coefficient calculation than MKL and still competitive
+//!   but measurably slower in the interpolation workload. Still, for the same-size
+//!   end-to-end workload splinterpol beats MKL due to the fact that the coefficient
+//!   calculation is so much faster.
+//!
+//! ### Desktop PC: Intel Core Ultra 7 155H
+//!
+//! #### Commands
+//!
+//! These are the commands I used to run the benchmarks on my machine. Benchmarks
+//! were pinned on processor 3.
+//!
+//! ```sh
+//! RUSTFLAGS="-C target-cpu=native -C target-feature=+fma" taskset -c 3 cargo bench --bench coefficients --features "fma,interpn/fma,__compare_mkl,__compare_itk"
+//! RUSTFLAGS="-C target-cpu=native -C target-feature=+fma" taskset -c 3 cargo bench --bench interpolation --features "fma,interpn/fma,__compare_mkl,__compare_itk"
+//! ```
+//!
+//! #### 1D coefficient generation
+//!
+//! | Backend     | Time for 128 samples | Time for 4096 samples |
+//! | ----------- | -------------------: | --------------------: |
+//! | splinterpol | **0.1065 us**        | **2.76 us**           |
+//! | interpn     | 0.7342 us            | 23.76 us              |
+//! | ITK         | 0.9016 us            | 26.54 us              |
+//! | Intel MKL   | 0.7343 us            | 27.26 us              |
+//!
+//! #### 2D coefficient generation
+//!
+//! | Backend     | Time for 128x128 grid | Time for 4096x4096 grid |
+//! | ----------- | --------------------: | ----------------------: |
+//! | splinterpol | **66.45 us**          | **177.1 ms**            |
+//! | interpn     | 190 us                | 565.5 ms                |
+//! | ITK         | 251.2 us              | 939.2 ms                |
+//!
+//! #### 1D interpolation with precomputed coefficients
+//!
+//! | Backend     | Time for 128 samples | Time for 4096 samples |
+//! | ----------- | -------------------: | --------------------: |
+//! | splinterpol | 0.2955 us            | 9.474 us              |
+//! | interpn     | 0.9053 us            | 28.31 us              |
+//! | ITK         | 1.648 us             | 51.2 us               |
+//! | Intel MKL   | **0.23 us**          | **6.388 us**          |
+//!
+//! #### 2D interpolation with precomputed coefficients
+//!
+//! | Backend     | Time for 128x128 grid | Time for 4096x4096 grid |
+//! | ----------- | --------------------: | ----------------------: |
+//! | splinterpol | **209.5 us**          | **1.206 s**             |
+//! | interpn     | 393.8 us              | 1.442 s                 |
+//! | ITK         | 548.1 us              | 3.069 s                 |
 //!
 //! ## Goals and Non-Goals
 //!
