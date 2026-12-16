@@ -106,7 +106,21 @@ fn bench_end2end_1d_random_resample(c: &mut Criterion) {
 
         #[cfg(feature = "__compare_itk")]
         {
-            todo!()
+            let itk_image = itk_spline::ItkImage1d::new(&data[..len]).unwrap();
+
+            group.bench_function(BenchmarkId::new("bspline3/itk/WholeSymmetric", len), |b| {
+                b.iter_batched_ref(
+                    || make_random_data_with_rng(&mut rng, len, 0.0..((len - 1) as f64)),
+                    |positions| {
+                        let mut itk_interp =
+                            itk_spline::ItkSplineInterpolator1d::new(3, &itk_image).unwrap();
+                        itk_interp.compute_coefficients().unwrap();
+                        itk_interp.interp_multi(positions, &mut out).unwrap();
+                        std::hint::black_box(out.as_slice());
+                    },
+                    BatchSize::PerIteration,
+                );
+            });
         }
 
         {
@@ -189,6 +203,39 @@ fn bench_end2end_2d_random_resample(c: &mut Criterion) {
                             interpn
                                 .interp(&[positions.0.as_slice(), positions.1.as_slice()], &mut out)
                                 .unwrap();
+                            std::hint::black_box(out.as_slice());
+                        },
+                        BatchSize::PerIteration,
+                    );
+                },
+            );
+        }
+
+        #[cfg(feature = "__compare_itk")]
+        {
+            let itk_image = itk_spline::ItkImage2d::new(&data[..pixel_count], len, len).unwrap();
+
+            group.bench_function(
+                BenchmarkId::new("bspline3/itk/WholeSymmetric", format!("{len}x{len}")),
+                |b| {
+                    b.iter_batched_ref(
+                        || {
+                            let access_indices = make_random_data_with_rng(
+                                &mut rng,
+                                2 * pixel_count,
+                                0.0..((len - 1) as f64),
+                            );
+                            let (rows, cols) = access_indices.split_at(pixel_count);
+                            rows.iter()
+                                .zip(cols)
+                                .map(|(&row, &col)| itk_spline::Coord2d { row, col })
+                                .collect::<Vec<_>>()
+                        },
+                        |positions| {
+                            let mut itk_interp =
+                                itk_spline::ItkSplineInterpolator2d::new(3, &itk_image).unwrap();
+                            itk_interp.compute_coefficients().unwrap();
+                            itk_interp.interp_multi(positions, &mut out).unwrap();
                             std::hint::black_box(out.as_slice());
                         },
                         BatchSize::PerIteration,
