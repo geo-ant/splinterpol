@@ -320,6 +320,15 @@ impl<B, C> SplineInterpolator2d<B, C> {
             coord,
         )
     }
+
+    // TODO(geo) I can't think of an interface to interp_multi for 2d that
+    // I like. Either I do input and ouptut slices, in which case I force
+    // the user to create a slice of Coord values, which isn't super ergonomic
+    // because that's not what they'll have OR I use iterators in which case
+    // I have to return an iterator over Result<B::Float>, which also feels wrong.
+    // Maybe not though, I have to think on this... The problem is I can't think
+    // of a great way to mix the iterator for the input and the slice for the
+    // output. I guess I can just zip and then ignore a size mismatch...
 }
 
 impl<B, C> SplineInterpolator2d<B, C>

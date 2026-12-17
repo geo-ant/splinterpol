@@ -42,6 +42,7 @@ impl Default for ColBlockSize<1> {
 /// assert_eq!(p1, p2);
 /// ```
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[repr(C)]
 pub struct Coord<T>
 where
     T: Copy,

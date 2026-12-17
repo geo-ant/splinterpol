@@ -1,0 +1,13 @@
+[package]
+name = "itk-spline"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+[features]
+itk = ["dep:cmake", "dep:bindgen"]
+
+[build-dependencies]
+bindgen = { version = "0.73", optional = true, default-features = false, features = ["runtime"] }
+cmake = { version = "0.1", optional = true }
