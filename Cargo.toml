@@ -1,6 +1,6 @@
 [package]
 name = "splinterpol"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["geo-ant"]
 edition = "2024"
 license = "Apache-2.0"
@@ -28,7 +28,7 @@ __compare_itk = ["itk-spline/itk"]
 # whether to bench all boundary extensions in the coefficient benchmarks.
 # off by default to save some time.
 __bench_all_ext = []
-default = ["no_std", "__compare_itk"] # <--- FIXME TODO REMOVE itk feature from default!!!
+default = ["no_std"]
 
 [dependencies]
 # see: docs.rs/crate/num-traits/latest
