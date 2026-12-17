@@ -53,9 +53,9 @@
 //!
 //! ### TL;DR
 //!
-//! * `splinterpol` comfortably beats `interpn` and `ITK` for both coefficient
-//!   calculation and interpolation on the tested workloads, making it the fastest for
-//!   end-to-end workloads.
+//! * `splinterpol` beats `interpn` and `ITK` for both coefficient calculation
+//!   and interpolation on the tested workloads, making it the fastest
+//!   for end-to-end workloads.
 //! * `splinterpol` is much faster at coefficient calculation than MKL and still competitive
 //!   but measurably slower in the interpolation workload. Still, for the same-size
 //!   end-to-end workload splinterpol beats MKL due to the fact that the coefficient
@@ -106,6 +106,50 @@
 //! | splinterpol | **200.7 us**          | **1.216 s**             |
 //! | interpn     | 381.6 us              | 1.513 s                 |
 //! | ITK         | 536.1 us              | 3.115 s                 |
+//!
+//!
+//! ### Xiaomi Pad 5: Qualcomm Snapdragon 860, CPU 5
+//!
+//! The benchmark process was pinned to logical CPU 5.
+//!
+//! #### Commands
+//!
+//! ```sh
+//! RUSTFLAGS="-C target-cpu=native" RAYON_NUM_THREADS=1 taskset -c 5 cargo bench --bench coefficients --features "fma,interpn/fma,__compare_itk" -- '/(127|4097|127x127|4097x4097)$' --sample-size 10
+//! RUSTFLAGS="-C target-cpu=native" RAYON_NUM_THREADS=1 taskset -c 5 cargo bench --bench interpolation --features "fma,interpn/fma,__compare_itk" -- '/(127|4097|127x127|4097x4097)$' --sample-size 10
+//! ```
+//!
+//! #### 1D coefficient generation
+//!
+//! | Backend     | Time for 127 samples | Time for 4097 samples |
+//! | ----------- | -------------------: | --------------------: |
+//! | splinterpol | **0.3839 us**        | **11.56 us**          |
+//! | interpn     | 1.732 us             | 56.74 us              |
+//! | ITK         | 1.202 us             | 27.03 us              |
+//!
+//! #### 2D coefficient generation
+//!
+//! | Backend     | Time for 127x127 grid | Time for 4097x4097 grid |
+//! | ----------- | --------------------: | ----------------------: |
+//! | splinterpol | **123.9 us**          | **499.5 ms**            |
+//! | interpn     | 441.4 us              | 831.5 ms                |
+//! | ITK         | 220.4 us              | 702.7 ms                |
+//!
+//! #### 1D interpolation with precomputed coefficients
+//!
+//! | Backend     | Time for 127 samples | Time for 4097 samples |
+//! | ----------- | -------------------: | --------------------: |
+//! | splinterpol | **857.9 ns**         | **27.80 us**          |
+//! | interpn     | 3.777 us             | 121.9 us              |
+//! | ITK         | 4.062 us             | 131.7 us              |
+//!
+//! #### 2D interpolation with precomputed coefficients
+//!
+//! | Backend     | Time for 127x127 grid | Time for 4097x4097 grid |
+//! | ----------- | --------------------: | ----------------------: |
+//! | splinterpol | **497.1 us**          | **5.673 s**             |
+//! | interpn     | 977.9 us              | 5.777 s                 |
+//! | ITK         | 1.212 ms              | 12.90 s                 |
 //!
 //! ## Goals and Non-Goals
 //!
